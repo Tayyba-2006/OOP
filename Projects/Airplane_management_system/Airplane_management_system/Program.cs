@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿
+using System;
 using Airplane_management_system.Flight;
 using Airplane_management_system.Booking;
 using Airplane_management_system.History;
@@ -89,7 +86,6 @@ namespace Airplane_management_system
             }
 
             Console.WriteLine("Thanks for using Airplane Management System!");
-
         }
     }
 }

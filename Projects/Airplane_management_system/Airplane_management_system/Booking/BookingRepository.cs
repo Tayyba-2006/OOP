@@ -1,49 +1,78 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.IO;
+using System.Data.SqlClient;
 
 namespace Airplane_management_system.Booking
 {
-    // REPOSITORY LAYER
     public class BookingRepository
     {
-        // READ: Load bookings
+        string connectionString = @"Server=(localdb)\MSSQLLocalDB;Database=AirManagemetDB;Trusted_Connection=True;";
+
         public List<BookingModel> LoadBookings()
         {
-            List<BookingModel> bookings =
-                new List<BookingModel>();
+            List<BookingModel> bookings = new List<BookingModel>();
 
-            if (File.Exists("bookings.txt") == false)
-                return bookings;
+            SqlConnection con = new SqlConnection(connectionString);
 
-            string[] lines = File.ReadAllLines("bookings.txt");
+            string query = "SELECT FlightID FROM Bookings";
 
-            foreach (string line in lines)
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            con.Open();
+
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            while (reader.Read())
             {
                 BookingModel b = new BookingModel();
 
-                b.FlightID = line;
+                b.FlightID = reader["FlightID"].ToString();
 
                 bookings.Add(b);
             }
 
+            con.Close();
+
             return bookings;
         }
 
-        // WRITE: Save bookings
-        public void SaveBookings(List<BookingModel> bookings)
+        public bool AddBooking(string flightId)
         {
-            List<string> lines = new List<string>();
+            SqlConnection con = new SqlConnection(connectionString);
 
-            foreach (BookingModel b in bookings)
-            {
-                lines.Add(b.FlightID);
-            }
+            string query = "INSERT INTO Bookings (FlightID) VALUES (@id)";
 
-            File.WriteAllLines("bookings.txt", lines);
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@id", flightId);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            con.Close();
+
+            return rowsAffected > 0;
+        }
+
+        public bool DeleteBooking(string flightId)
+        {
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "DELETE TOP (1) FROM Bookings WHERE FlightID = @id";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@id", flightId);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            con.Close();
+
+            return rowsAffected > 0;
         }
     }
 }

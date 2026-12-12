@@ -1,14 +1,11 @@
-﻿using Airplane_management_system.History;
+﻿
+using Airplane_management_system.History;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Airplane_management_system.Flight
-{ 
-    // UI LAYER 
+{
+    // UI LAYER
     public class FlightUI
     {
         public FlightService _flightService;
@@ -92,10 +89,9 @@ namespace Airplane_management_system.Flight
 
                 else if (opt == "6")
                     _historyUI.ShowHistory();
+
                 else if (opt == "7")
-                {
                     SearchAndFilter();
-                }
 
                 else if (opt == "8")
                     break;
@@ -258,35 +254,30 @@ namespace Airplane_management_system.Flight
             Console.ReadKey();
         }
 
-        // Search And Filter
+        // SEARCH AND FILTER
         public void SearchAndFilter()
         {
             while (true)
             {
                 Console.Clear();
+
                 Console.WriteLine("========== Search and Filter ==========");
                 Console.WriteLine("1 Partial Match");
                 Console.WriteLine("2 Numeric Range");
-                Console.WriteLine("3 Excat Match");
+                Console.WriteLine("3 Exact Match");
                 Console.WriteLine("4 Exit");
-
 
                 Console.Write("Choose option: ");
                 string opt = Console.ReadLine();
 
-
                 if (opt == "1")
-                 partialMatch();
-                if (opt == "2") 
-                {
+                    partialMatch();
+
+                else if (opt == "2")
                     NumericRange();
-                }
 
-                if (opt == "3") 
-                
-                    ExcatMatch();
-
-                
+                else if (opt == "3")
+                    ExactMatch();
 
                 else if (opt == "4")
                     break;
@@ -299,88 +290,86 @@ namespace Airplane_management_system.Flight
             }
         }
 
-        // Partial Match
+        // PARTIAL MATCH
         public void partialMatch()
         {
             Console.Clear();
-           
-            
-            Console.Write("Enter few letters: ");
 
+            Console.Write("Enter few letters: ");
             string letters = Console.ReadLine();
 
             List<FlightModel> flights =
-               _flightService.GetAllFlights();
-            bool found = false;
+                _flightService.PartialMatch(letters);
 
-            foreach (FlightModel f in flights)
+            if (flights.Count > 0)
             {
-                
-                if (f.FlightID.Contains(letters))
+                foreach (FlightModel f in flights)
                 {
                     Console.WriteLine("\nFlight ID: " + f.FlightID);
-                    found = true;
                 }
             }
-
-            if (found == false)
+            else
             {
                 Console.WriteLine("No matching flight found!");
             }
 
             Console.WriteLine("\nPress any key...");
             Console.ReadKey();
-
         }
 
-        
-        // Numeric Range 
-          public void NumericRange()
+        // NUMERIC RANGE
+        public void NumericRange()
         {
+            Console.Clear();
+
             Console.Write("Enter a minimum number of TotalSeats: ");
             int min = int.Parse(Console.ReadLine());
+
             Console.Write("Enter a maximum number of TotalSeats: ");
             int max = int.Parse(Console.ReadLine());
 
             List<FlightModel> flights =
-              _flightService.GetAllFlights();
+                _flightService.NumericRange(min, max);
 
-            foreach (FlightModel f in flights)
+            if (flights.Count > 0)
             {
-                if (f.TotalSeats == min || f.TotalSeats == max)
+                foreach (FlightModel f in flights)
                 {
-                    Console.WriteLine("\nTotal Seats: " + f.TotalSeats + " of FlightID: " + f.FlightID);
+                    Console.WriteLine(
+                        "\nTotal Seats: " + f.TotalSeats +
+                        " of FlightID: " + f.FlightID);
                 }
             }
+            else
+            {
+                Console.WriteLine("No flights found in this range!");
+            }
+
             Console.WriteLine("\nPress any key...");
             Console.ReadKey();
-
         }
 
-        
-        //  Excat Match
-        public void ExcatMatch()
+        // EXACT MATCH
+        public void ExactMatch()
         {
+            Console.Clear();
 
-          
             Console.Write("Enter a FlightID: ");
-
             string ID = Console.ReadLine();
 
-            List<FlightModel> flights = _flightService.GetAllFlights();
-            foreach (FlightModel f in flights)
+            FlightModel f = _flightService.ExactMatch(ID);
+
+            if (f != null)
             {
-
                 Console.WriteLine("\nFlight ID: " + f.FlightID);
-                if (f.FlightID == ID)
-                {
-                    Console.WriteLine("\nFlight ID: " + f.FlightID);
-
-                }
             }
+            else
+            {
+                Console.WriteLine("No exact matching flight found!");
+            }
+
             Console.WriteLine("\nPress any key...");
             Console.ReadKey();
-
         }
 
         // DELETE: DELETE FLIGHT
@@ -413,6 +402,5 @@ namespace Airplane_management_system.Flight
 
             Console.ReadKey();
         }
-
     }
 }

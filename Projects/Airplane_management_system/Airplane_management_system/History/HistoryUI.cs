@@ -1,12 +1,10 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Airplane_management_system.History
 {
-   // UI LAYER 
+    // UI LAYER
     public class HistoryUI
     {
         public HistoryService _historyService;
@@ -16,7 +14,7 @@ namespace Airplane_management_system.History
             _historyService = hs;
         }
 
-        // READ: SHOW HISTORY
+        // READ: View history
         public void ShowHistory()
         {
             Console.Clear();
@@ -34,8 +32,7 @@ namespace Airplane_management_system.History
             {
                 for (int i = 0; i < history.Count; i++)
                 {
-                    Console.WriteLine(
-                        (i + 1) + ". " + history[i].Action);
+                    Console.WriteLine((i + 1) + ". " + history[i].Action);
                 }
             }
 

@@ -1,35 +1,40 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.IO;
-
+using System.Data.SqlClient;
 
 namespace Airplane_management_system.History
 {
-    // REPOSITORY LAYER 
+    // REPOSITORY LAYER
     public class HistoryRepository
     {
+        string connectionString = @"Server=(localdb)\MSSQLLocalDB;Database=AirManagemetDB;Trusted_Connection=True;";
+
         // READ: Load history
         public List<HistoryModel> LoadData()
         {
-            List<HistoryModel> history =
-                new List<HistoryModel>();
+            List<HistoryModel> history = new List<HistoryModel>();
 
-            if (File.Exists("history.txt") == false)
-                return history;
+            SqlConnection con = new SqlConnection(connectionString);
 
-            string[] lines = File.ReadAllLines("history.txt");
+            string query = "SELECT Action FROM History";
 
-            foreach (string line in lines)
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            con.Open();
+
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            while (reader.Read())
             {
                 HistoryModel h = new HistoryModel();
 
-                h.Action = line;
+                h.Action = reader["Action"].ToString();
 
                 history.Add(h);
             }
+
+            con.Close();
 
             return history;
         }
@@ -37,22 +42,28 @@ namespace Airplane_management_system.History
         // WRITE: Save history
         public void SaveAction(string action)
         {
-            List<HistoryModel> history = LoadData();
+            SqlConnection con = new SqlConnection(connectionString);
 
-            HistoryModel h = new HistoryModel();
+            string query = "INSERT INTO History (Action) VALUES (@action)";
 
-            h.Action = action;
+            SqlCommand cmd = new SqlCommand(query, con);
 
-            history.Add(h);
+            cmd.Parameters.AddWithValue("@action", action);
 
-            List<string> lines = new List<string>();
+            con.Open();
 
-            foreach (HistoryModel item in history)
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            if (rowsAffected > 0)
             {
-                lines.Add(item.Action);
+                // History saved
+            }
+            else
+            {
+                // History not saved
             }
 
-            File.WriteAllLines("history.txt", lines);
+            con.Close();
         }
     }
 }

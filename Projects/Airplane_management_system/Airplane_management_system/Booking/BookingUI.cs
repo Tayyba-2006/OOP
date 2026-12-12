@@ -1,13 +1,11 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Airplane_management_system.Flight;
 
 namespace Airplane_management_system.Booking
 {
-    // UI LAYER 
+    // UI LAYER
     public class BookingUI
     {
         public BookingService _bookingService;
@@ -38,7 +36,6 @@ namespace Airplane_management_system.Booking
                 Console.Write("Choose option: ");
                 string opt = Console.ReadLine();
 
-               
                 if (opt == "1")
                     _flightUI.ViewFlights();
 
@@ -63,6 +60,7 @@ namespace Airplane_management_system.Booking
         }
 
         // READ: SEARCH FLIGHT
+
         public void SearchFlightUI()
         {
             Console.Clear();
@@ -75,14 +73,11 @@ namespace Airplane_management_system.Booking
             Console.Write("Enter Arrival: ");
             string arr = Console.ReadLine();
 
-            List<FlightModel> flights =
-                _flightService.GetAllFlights();
+            List<FlightModel> flights = _bookingService.SearchFlights(dep, arr);
 
-            bool found = false;
-
-            foreach (FlightModel f in flights)
+            if (flights.Count > 0)
             {
-                if (f.Departure == dep && f.Arrival == arr)
+                foreach (FlightModel f in flights)
                 {
                     Console.WriteLine("\nFlight ID: " + f.FlightID);
                     Console.WriteLine("Departure: " + f.Departure);
@@ -93,17 +88,12 @@ namespace Airplane_management_system.Booking
                     Console.WriteLine("Available Seats: " + f.AvailableSeats);
 
                     if (f.AvailableSeats == 0)
-                    {
                         Console.WriteLine("Fully booked!");
-                    }
 
                     Console.WriteLine("----------------------------");
-
-                    found = true;
                 }
             }
-
-            if (found == false)
+            else
             {
                 Console.WriteLine("No matching flight found!");
             }

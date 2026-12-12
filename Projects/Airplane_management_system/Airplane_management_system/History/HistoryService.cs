@@ -1,12 +1,10 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Airplane_management_system.History
 {
-    // SERVICE LAYER 
+    // SERVICE LAYER
     public class HistoryService
     {
         public HistoryRepository _historyRepo;
@@ -27,6 +25,5 @@ namespace Airplane_management_system.History
         {
             return _historyRepo.LoadData();
         }
-
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,7 +8,7 @@ using Airplane_management_system.History;
 
 namespace Airplane_management_system.Flight
 {
-    // SERVICE LAYER 
+    // SERVICE LAYER
     public class FlightService
     {
         public FlightRepository _flightRepo;
@@ -19,7 +20,7 @@ namespace Airplane_management_system.Flight
             _historyService = hs;
         }
 
-        // READ: Get all FLIGHTS
+        // READ: Get all flights
         public List<FlightModel> GetAllFlights()
         {
             return _flightRepo.LoadData();
@@ -28,135 +29,86 @@ namespace Airplane_management_system.Flight
         // READ: Find flight by ID
         public FlightModel GetFlightById(string id)
         {
-            List<FlightModel> flights = GetAllFlights();
-
-            foreach (FlightModel f in flights)
-            {
-                if (f.FlightID == id)
-                {
-                    return f;
-                }
-            }
-
-            return null;
+            return _flightRepo.GetById(id);
         }
 
         // CREATE: Add flight
         public bool AddFlight(FlightModel flight)
         {
-            List<FlightModel> flights = GetAllFlights();
+            FlightModel existing = _flightRepo.GetById(flight.FlightID);
 
-            foreach (FlightModel f in flights)
+            if (existing != null)
             {
-                if (f.FlightID == flight.FlightID)
-                {
-                    return false;
-                }
+                return false;
             }
 
-            flights.Add(flight);
+            bool result = _flightRepo.AddFlight(flight);
 
-            _flightRepo.SaveData(flights);
+            if (result)
+            {
+                _historyService.LogAction(
+                    "Flight " + flight.FlightID + " Added");
+            }
 
-            _historyService.LogAction(
-                "Flight " + flight.FlightID + " Added");
-
-            return true;
+            return result;
         }
 
         // UPDATE: Update flight
         public bool UpdateFlight(string oldId, FlightModel newFlight)
         {
-            List<FlightModel> flights = GetAllFlights();
+            FlightModel f = _flightRepo.GetById(oldId);
 
-            foreach (FlightModel f in flights)
+            if (f == null)
             {
-                if (f.FlightID == oldId)
-                {
-                    // Check duplicate ID
-                    foreach (FlightModel other in flights)
-                    {
-                        if (other.FlightID == newFlight.FlightID &&
-                            other.FlightID != oldId)
-                        {
-                            return false;
-                        }
-                    }
-
-                    int bookedSeats = f.TotalSeats - f.AvailableSeats;
-
-                    if (newFlight.TotalSeats < bookedSeats)
-                    {
-                        return false;
-                    }
-
-                    f.FlightID = newFlight.FlightID;
-                    f.Departure = newFlight.Departure;
-                    f.Arrival = newFlight.Arrival;
-                    f.Date = newFlight.Date;
-                    f.Time = newFlight.Time;
-                    f.TotalSeats = newFlight.TotalSeats;
-
-                    f.AvailableSeats =
-                        newFlight.TotalSeats - bookedSeats;
-
-                    _flightRepo.SaveData(flights);
-
-                    _historyService.LogAction(
-                        "Flight " + oldId + " Updated");
-
-                    return true;
-                }
+                return false;
             }
 
-            return false;
+            FlightModel existing = _flightRepo.GetById(newFlight.FlightID);
+
+            if (existing != null && newFlight.FlightID != oldId)
+            {
+                return false;
+            }
+
+            int bookedSeats = f.TotalSeats - f.AvailableSeats;
+
+            if (newFlight.TotalSeats < bookedSeats)
+            {
+                return false;
+            }
+
+            newFlight.AvailableSeats =
+                newFlight.TotalSeats - bookedSeats;
+
+            bool result = _flightRepo.UpdateFlight(oldId, newFlight);
+
+            if (result)
+            {
+                _historyService.LogAction(
+                    "Flight " + oldId + " Updated");
+            }
+
+            return result;
         }
 
         // DELETE: Delete flight
         public bool DeleteFlight(string id)
         {
-            List<FlightModel> flights = GetAllFlights();
+            bool result = _flightRepo.DeleteFlight(id);
 
-            for (int i = 0; i < flights.Count; i++)
+            if (result)
             {
-                if (flights[i].FlightID == id)
-                {
-                    flights.RemoveAt(i);
-
-                    _flightRepo.SaveData(flights);
-
-                    _historyService.LogAction(
-                        "Flight " + id + " Deleted");
-
-                    return true;
-                }
+                _historyService.LogAction(
+                    "Flight " + id + " Deleted");
             }
 
-            return false;
+            return result;
         }
 
-        // SORT: Bubble sort by Flight ID
+        // SORT: Sort flights by Flight ID
         public void SortFlights()
         {
             List<FlightModel> flights = GetAllFlights();
-
-            for (int i = 0; i < flights.Count - 1; i++)
-            {
-                for (int j = 0; j < flights.Count - i - 1; j++)
-                {
-                    if (string.Compare(
-                        flights[j].FlightID,
-                        flights[j + 1].FlightID) > 0)
-                    {
-                        FlightModel temp = flights[j];
-
-                        flights[j] = flights[j + 1];
-                        flights[j + 1] = temp;
-                    }
-                }
-            }
-
-            _flightRepo.SaveData(flights);
 
             _historyService.LogAction(
                 "Flights sorted by ID");
@@ -165,28 +117,63 @@ namespace Airplane_management_system.Flight
         // UPDATE: Change available seats
         public bool UpdateAvailableSeats(string flightId, int change)
         {
-            List<FlightModel> flights = GetAllFlights();
+            FlightModel f = _flightRepo.GetById(flightId);
+
+            if (f == null)
+            {
+                return false;
+            }
+
+            int newSeats = f.AvailableSeats + change;
+
+            if (newSeats < 0 || newSeats > f.TotalSeats)
+            {
+                return false;
+            }
+
+            return _flightRepo.UpdateAvailableSeats(flightId, newSeats);
+        }
+
+        // SEARCH AND FILTER
+
+        // PARTIAL MATCH
+        public List<FlightModel> PartialMatch(string letters)
+        {
+            List<FlightModel> flights = _flightRepo.LoadData();
+            List<FlightModel> result = new List<FlightModel>();
 
             foreach (FlightModel f in flights)
             {
-                if (f.FlightID == flightId)
+                if (f.FlightID.Contains(letters))
                 {
-                    if (f.AvailableSeats + change < 0 ||
-                        f.AvailableSeats + change > f.TotalSeats)
-                    {
-                        return false;
-                    }
-
-                    f.AvailableSeats = f.AvailableSeats + change;
-
-                    _flightRepo.SaveData(flights);
-
-                    return true;
+                    result.Add(f);
                 }
             }
 
-            return false;
+            return result;
         }
 
+        // NUMERIC RANGE
+        public List<FlightModel> NumericRange(int min, int max)
+        {
+            List<FlightModel> flights = _flightRepo.LoadData();
+            List<FlightModel> result = new List<FlightModel>();
+
+            foreach (FlightModel f in flights)
+            {
+                if (f.TotalSeats >= min && f.TotalSeats <= max)
+                {
+                    result.Add(f);
+                }
+            }
+
+            return result;
+        }
+
+        // EXACT MATCH
+        public FlightModel ExactMatch(string id)
+        {
+            return _flightRepo.GetById(id);
+        }
     }
 }

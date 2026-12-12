@@ -1,62 +1,198 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.IO;
+using System.Data.SqlClient;
 
 namespace Airplane_management_system.Flight
 {
-    // REPOSITORY LAYER
     public class FlightRepository
     {
-        // READ OPERATION
+        string connectionString = @"Server=(localdb)\MSSQLLocalDB;Database=AirManagemetDB;Trusted_Connection=True;";
+
         public List<FlightModel> LoadData()
         {
             List<FlightModel> flights = new List<FlightModel>();
 
-            if (File.Exists("flights.txt") == false)
-            {
-                return flights;
-            }
+            SqlConnection con = new SqlConnection(connectionString);
 
-            string[] lines = File.ReadAllLines("flights.txt");
+            string query = "SELECT * FROM Flights ORDER BY FlightID";
 
-            for (int i = 0; i + 6 < lines.Length; i = i + 7)
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            con.Open();
+
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            while (reader.Read())
             {
                 FlightModel f = new FlightModel();
 
-                f.FlightID = lines[i];
-                f.Departure = lines[i + 1];
-                f.Arrival = lines[i + 2];
-                f.Date = lines[i + 3];
-                f.Time = lines[i + 4];
-                f.TotalSeats = int.Parse(lines[i + 5]);
-                f.AvailableSeats = int.Parse(lines[i + 6]);
+                f.FlightID = reader["FlightID"].ToString();
+                f.Departure = reader["Departure"].ToString();
+                f.Arrival = reader["Arrival"].ToString();
+                f.Date = reader["FlightDate"].ToString();
+                f.Time = reader["FlightTime"].ToString();
+                f.TotalSeats = Convert.ToInt32(reader["TotalSeats"]);
+                f.AvailableSeats = Convert.ToInt32(reader["AvailableSeats"]);
 
                 flights.Add(f);
             }
 
+            con.Close();
+
             return flights;
         }
 
-        // WRITE OPERATION
-        public void SaveData(List<FlightModel> flights)
+        public FlightModel GetById(string id)
         {
-            List<string> lines = new List<string>();
+            FlightModel f = null;
 
-            foreach (FlightModel f in flights)
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "SELECT * FROM Flights WHERE FlightID = @id";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@id", id);
+
+            con.Open();
+
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            if (reader.Read())
             {
-                lines.Add(f.FlightID);
-                lines.Add(f.Departure);
-                lines.Add(f.Arrival);
-                lines.Add(f.Date);
-                lines.Add(f.Time);
-                lines.Add(f.TotalSeats.ToString());
-                lines.Add(f.AvailableSeats.ToString());
+                f = new FlightModel();
+
+                f.FlightID = reader["FlightID"].ToString();
+                f.Departure = reader["Departure"].ToString();
+                f.Arrival = reader["Arrival"].ToString();
+                f.Date = reader["FlightDate"].ToString();
+                f.Time = reader["FlightTime"].ToString();
+                f.TotalSeats = Convert.ToInt32(reader["TotalSeats"]);
+                f.AvailableSeats = Convert.ToInt32(reader["AvailableSeats"]);
             }
 
-            File.WriteAllLines("flights.txt", lines);
+            con.Close();
+
+            return f;
         }
-    }  
+
+        public bool AddFlight(FlightModel f)
+        {
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "INSERT INTO Flights (FlightID, Departure, Arrival, FlightDate, FlightTime, TotalSeats, AvailableSeats) VALUES (@FlightID, @Departure, @Arrival, @FlightDate, @FlightTime, @TotalSeats, @AvailableSeats)";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@FlightID", f.FlightID);
+            cmd.Parameters.AddWithValue("@Departure", f.Departure);
+            cmd.Parameters.AddWithValue("@Arrival", f.Arrival);
+            cmd.Parameters.AddWithValue("@FlightDate", f.Date);
+            cmd.Parameters.AddWithValue("@FlightTime", f.Time);
+            cmd.Parameters.AddWithValue("@TotalSeats", f.TotalSeats);
+            cmd.Parameters.AddWithValue("@AvailableSeats", f.AvailableSeats);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            if (rowsAffected > 0)
+            {
+                con.Close();
+                return true;
+            }
+            else
+            {
+                con.Close();
+                return false;
+            }
+        }
+
+        public bool UpdateFlight(string oldId, FlightModel f)
+        {
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "UPDATE Flights SET FlightID=@FlightID, Departure=@Departure, Arrival=@Arrival, FlightDate=@FlightDate, FlightTime=@FlightTime, TotalSeats=@TotalSeats, AvailableSeats=@AvailableSeats WHERE FlightID=@oldId";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@FlightID", f.FlightID);
+            cmd.Parameters.AddWithValue("@Departure", f.Departure);
+            cmd.Parameters.AddWithValue("@Arrival", f.Arrival);
+            cmd.Parameters.AddWithValue("@FlightDate", f.Date);
+            cmd.Parameters.AddWithValue("@FlightTime", f.Time);
+            cmd.Parameters.AddWithValue("@TotalSeats", f.TotalSeats);
+            cmd.Parameters.AddWithValue("@AvailableSeats", f.AvailableSeats);
+            cmd.Parameters.AddWithValue("@oldId", oldId);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            if (rowsAffected > 0)
+            {
+                con.Close();
+                return true;
+            }
+            else
+            {
+                con.Close();
+                return false;
+            }
+        }
+
+        public bool DeleteFlight(string id)
+        {
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "DELETE FROM Flights WHERE FlightID = @id";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@id", id);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            if (rowsAffected > 0)
+            {
+                con.Close();
+                return true;
+            }
+            else
+            {
+                con.Close();
+                return false;
+            }
+        }
+
+        public bool UpdateAvailableSeats(string id, int availableSeats)
+        {
+            SqlConnection con = new SqlConnection(connectionString);
+
+            string query = "UPDATE Flights SET AvailableSeats = @AvailableSeats WHERE FlightID = @id";
+
+            SqlCommand cmd = new SqlCommand(query, con);
+
+            cmd.Parameters.AddWithValue("@AvailableSeats", availableSeats);
+            cmd.Parameters.AddWithValue("@id", id);
+
+            con.Open();
+
+            int rowsAffected = cmd.ExecuteNonQuery();
+
+            if (rowsAffected > 0)
+            {
+                con.Close();
+                return true;
+            }
+            else
+            {
+                con.Close();
+                return false;
+            }
+        }
+    }
 }

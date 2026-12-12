@@ -1,13 +1,10 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Airplane_management_system.Flight;
 
 namespace Airplane_management_system.Booking
 {
-    // SERVICE LAYER
     public class BookingService
     {
         public BookingRepository _bookingRepo;
@@ -19,11 +16,25 @@ namespace Airplane_management_system.Booking
             _flightService = fs;
         }
 
-        // CREATE: BOOK SEAT
+        public List<FlightModel> SearchFlights(string dep, string arr)
+        {
+            List<FlightModel> flights = _flightService.GetAllFlights();
+            List<FlightModel> result = new List<FlightModel>();
+
+            foreach (FlightModel f in flights)
+            {
+                if (f.Departure == dep && f.Arrival == arr)
+                {
+                    result.Add(f);
+                }
+            }
+
+            return result;
+        }
+
         public bool BookSeat(string flightId)
         {
-            FlightModel flight =
-                _flightService.GetFlightById(flightId);
+            FlightModel flight = _flightService.GetFlightById(flightId);
 
             if (flight == null)
                 return false;
@@ -31,46 +42,30 @@ namespace Airplane_management_system.Booking
             if (flight.AvailableSeats <= 0)
                 return false;
 
-            List<BookingModel> bookings =
-                _bookingRepo.LoadBookings();
+            bool bookingAdded = _bookingRepo.AddBooking(flightId);
 
-            BookingModel b = new BookingModel();
+            if (bookingAdded)
+            {
+                _flightService.UpdateAvailableSeats(flightId, -1);
+                return true;
+            }
 
-            b.FlightID = flightId;
-
-            bookings.Add(b);
-
-            _bookingRepo.SaveBookings(bookings);
-
-            _flightService.UpdateAvailableSeats(flightId, -1);
-
-            return true;
+            return false;
         }
 
-        // DELETE: CANCEL BOOKING
         public bool CancelBooking(string flightId)
         {
-            List<BookingModel> bookings =
-                _bookingRepo.LoadBookings();
+            FlightModel flight = _flightService.GetFlightById(flightId);
 
-            for (int i = 0; i < bookings.Count; i++)
+            if (flight == null)
+                return false;
+
+            bool bookingDeleted = _bookingRepo.DeleteBooking(flightId);
+
+            if (bookingDeleted)
             {
-                if (bookings[i].FlightID == flightId)
-                {
-                    FlightModel flight =
-                        _flightService.GetFlightById(flightId);
-
-                    if (flight == null)
-                        return false;
-
-                    bookings.RemoveAt(i);
-
-                    _bookingRepo.SaveBookings(bookings);
-
-                    _flightService.UpdateAvailableSeats(flightId, +1);
-
-                    return true;
-                }
+                _flightService.UpdateAvailableSeats(flightId, +1);
+                return true;
             }
 
             return false;
